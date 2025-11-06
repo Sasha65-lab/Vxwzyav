@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Jeux - Version Fonctionnelle et Stylée</title>
+  <style>
+    /* 🌈 Fond animé */
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      color: #fff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(270deg, #007bff, #00d4ff, #007bff);
+      background-size: 400% 400%;
+      animation: gradient 8s ease infinite;
+    }
+    @keyframes gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 { font-size: 2.2em; margin-bottom: 10px; }
+    p { font-size: 1.2em; }
+
+    /* 🔲 Sections (menu et jeux) */
+    .section {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.6s ease;
+    }
+    .visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* 🧩 Boutons */
+    button {
+      background: linear-gradient(90deg, #ff416c, #ff4b2b);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 25px;
+      font-size: 18px;
+      margin: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease, background 0.3s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(90deg, #ff4b2b, #ff416c);
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      text-align: center;
+      width: 150px;
+    }
+
+    /* 🟥 Jeu du carré rouge */
+    #carre {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      background-color: red;
+      cursor: pointer;
+      display: none;
+      border-radius: 5px;
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+    }
+    #score {
+      position: fixed;
+      top: 15px;
+      left: 20px;
+      font-size: 22px;
+      background: rgba(0,0,0,0.4);
+      padding: 5px 15px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 🎮 Menu -->
+  <div id="menu" class="section visible">
+    <h1>🎮 Mini Jeux Épiques</h1>
+    <p>Choisis ton défi :</p>
+    <button onclick="showGame('jeu1')">🔢 Trouve le chiffre</button>
+    <button onclick="showGame('jeu2')">🟥 Clique sur le carré rouge</button>
+  </div>
+
+  <!-- 🔢 Jeu 1 -->
+  <div id="jeu1" class="section">
+    <h1>🔢 Trouve le chiffre mystère (1 à 100)</h1>
+    <p>Tu as 10 essais !</p>
+    <input type="number" id="guess" min="1" max="100" placeholder="Ton nombre ici">
+    <button onclick="checkGuess()">Valider</button>
+    <p id="message"></p>
+    <button onclick="backToMenu()">⬅ Retour</button>
+  </div>
+
+  <!-- 🟥 Jeu 2 -->
+  <div id="jeu2" class="section">
+    <div id="score">Score : 0</div>
+    <button style="position: fixed; top: 15px; right: 20px;" onclick="backToMenu()">⬅ Menu</button>
+    <div id="carre"></div>
+  </div>
+
+  <script>
+    // Variables globales
+    const carre = document.getElementById("carre");
+    let score = 0;
+    let timer;
+
+    // 🎬 Changement de section
+    function showGame(id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+      const section = document.getElementById(id);
+      section.style.display = "flex";
+      setTimeout(() => section.classList.add('visible'), 10);
+
+      if (id === 'jeu1') startGame1();
+      if (id === 'jeu2') startGame2();
+    }
+
+    function backToMenu() {
+      clearTimeout(timer); // Stoppe le timer si on quitte le jeu
+
+      document.querySelectorAll('.section').forEach(s => {
+        s.classList.remove('visible');
+        s.style.display = "none";
+      });
+
+      const menu = document.getElementById('menu');
+      menu.style.display = "flex";
+      setTimeout(() => menu.classList.add('visible'), 10);
+    }
+
+    // 🔢 Jeu 1 : nombre mystère
+    let secret, essais;
+    function startGame1() {
+      secret = Math.floor(Math.random() * 100) + 1;
+      essais = 0;
+      document.getElementById('message').innerText = '';
+      document.getElementById('guess').value = '';
+    }
+
+    function checkGuess() {
+      const guess = parseInt(document.getElementById('guess').value);
+      if (isNaN(guess)) return;
+      essais++;
+      let msg = '';
+
+      if (guess === secret) msg = `🎉 Bravo ! Trouvé en ${essais} essais !`;
+      else if (essais >= 10) msg = `😢 Perdu ! Le nombre était ${secret}.`;
+      else if (guess < secret) msg = `C’est plus grand ⬆️ (Essai ${essais}/10)`;
+      else msg = `C’est plus petit ⬇️ (Essai ${essais}/10)`;
+
+      document.getElementById('message').innerText = msg;
+    }
+
+    // 🟥 Jeu 2 : carré rouge
+    function startGame2() {
+      score = 0;
+      document.getElementById("score").textContent = "Score : 0";
+      carre.style.display = "block"; // S'assurer qu'il est visible
+      spawnCarre();
+    }
+
+    function spawnCarre() {
+      nouvellePosition();
+      clearTimeout(timer); // Annule le timer précédent si nécessaire
+      timer = setTimeout(spawnCarre, 1000);
+    }
+
+    function nouvellePosition() {
+      const padding = 50;
+      const maxX = window.innerWidth - 50 - padding;
+      const maxY = window.innerHeight - 50 - padding;
+      const x = Math.random() * maxX + padding / 2;
+      const y = Math.random() * maxY + padding / 2;
+      carre.style.left = x + "px";
+      carre.style.top = y + "px";
+    }
+
+    carre.addEventListener("click", () => {
+      score++;
+      document.getElementById("score").textContent = "Score : " + score;
+      spawnCarre(); // Reposition immédiate après clic
+    });
+  </script>
+</body>
+</html>
